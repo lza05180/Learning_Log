@@ -171,14 +171,12 @@ export default function Home() {
           <div className="access-brand-panel">
             <BrandLogo className="access-logo" />
             <p className="brand-kicker">LEARNING NOTE</p>
-            <h2>오늘의 배움이<br />내일의 자신감으로.</h2>
-            <p>학생의 성장 순간을 학부모님과 함께 기록합니다.</p>
+            <h2>오늘의 배움이<br />내일의 자신감으로</h2>
           </div>
 
           <div className="access-content">
             <p className="eyebrow">FAMILY ACCESS</p>
             <h1>자녀의 이름을<br />입력해주세요.</h1>
-            <p>입력한 자녀 이름의 학습 기록표를 보여드립니다.</p>
 
             <form className="student-access-form" onSubmit={openStudentRecord}>
               <label htmlFor="student-name">자녀 이름</label>

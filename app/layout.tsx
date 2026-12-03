@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
+import { Noto_Sans_KR } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
+
+const notoSansKr = Noto_Sans_KR({
+  display: "swap",
+  subsets: ["latin"],
+  variable: "--font-noto-sans-kr",
+  weight: "600",
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
@@ -56,7 +64,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
-      <body>{children}</body>
+      <body className={notoSansKr.variable}>{children}</body>
     </html>
   );
 }
