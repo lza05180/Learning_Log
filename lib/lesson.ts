@@ -1,3 +1,5 @@
+export const MAX_TEXT_LENGTH = 2000;
+
 export const performanceValues = [
   "매우 좋음",
   "좋음",
@@ -81,6 +83,15 @@ export function parseLessonPayload(payload: LessonPayload) {
   }
   if (!progress) {
     throw new Error("학습 내용 및 진도를 입력해주세요.");
+  }
+  if (progress.length > MAX_TEXT_LENGTH) {
+    throw new Error("수업 진도 내용은 2,000자 이내로 입력해주세요.");
+  }
+  if (assignment.length > MAX_TEXT_LENGTH) {
+    throw new Error("과제는 2,000자 이내로 입력해주세요.");
+  }
+  if (comment.length > MAX_TEXT_LENGTH) {
+    throw new Error("수업 코멘트는 2,000자 이내로 입력해주세요.");
   }
   if (!performanceValues.includes(performance as Performance)) {
     throw new Error("과제 수행도를 선택해주세요.");
