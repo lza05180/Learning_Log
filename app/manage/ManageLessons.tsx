@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import BrandLogo from "../BrandLogo";
 import {
   LessonRecord,
+  MAX_STUDENT_NAME_LENGTH,
   Performance,
   performanceValues,
 } from "../../lib/lesson";
 
 type Draft = {
+  studentName: string;
   date: string;
   startTime: string;
   endTime: string;
@@ -18,7 +21,7 @@ type Draft = {
   comment: string;
 };
 
-function emptyDraft(): Draft {
+function emptyDraft(studentName = "황채윤"): Draft {
   const today = new Date();
   const date = [
     today.getFullYear(),
@@ -27,6 +30,7 @@ function emptyDraft(): Draft {
   ].join("-");
 
   return {
+    studentName,
     date,
     startTime: "18:00",
     endTime: "20:00",
@@ -39,6 +43,7 @@ function emptyDraft(): Draft {
 
 function recordToDraft(record: LessonRecord): Draft {
   return {
+    studentName: record.studentName,
     date: record.date,
     startTime: record.startTime,
     endTime: record.endTime,
@@ -105,7 +110,7 @@ export default function ManageLessons() {
 
   function startNewRecord() {
     setSelectedId(null);
-    setDraft(emptyDraft());
+    setDraft(emptyDraft(draft.studentName));
     setNotice("");
     setError("");
   }
@@ -186,9 +191,9 @@ export default function ManageLessons() {
     <main className="manage-shell">
       <header className="manage-topbar">
         <Link className="brand" href="/">
-          <span className="brand-mark" aria-hidden="true">채</span>
+          <BrandLogo className="brand-logo" />
           <span>
-            <strong>채윤이의 학습 기록표</strong>
+            <strong>학생 학습 기록표</strong>
             <small>선생님 기록 관리</small>
           </span>
         </Link>
@@ -202,7 +207,7 @@ export default function ManageLessons() {
         <div>
           <p className="eyebrow">TEACHER WORKSPACE</p>
           <h1>수업 기록하기</h1>
-          <p>저장한 내용은 학부모님용 캘린더에 바로 반영됩니다.</p>
+          <p>학생 이름별로 저장한 내용이 학부모님용 캘린더에 반영됩니다.</p>
         </div>
         <div className="manage-intro-actions">
           <Link href="/" target="_blank" rel="noreferrer">학부모 화면 보기 ↗</Link>
@@ -219,6 +224,18 @@ export default function ManageLessons() {
             </div>
             <span>{selectedId ? "기존 기록" : "새 기록"}</span>
           </div>
+
+          <label className="wide-field student-name-field">
+            <span>학생 이름 <b>필수</b></span>
+            <input
+              type="text"
+              value={draft.studentName}
+              onChange={(event) => updateDraft("studentName", event.target.value)}
+              placeholder="예) 황채윤"
+              maxLength={MAX_STUDENT_NAME_LENGTH}
+              required
+            />
+          </label>
 
           <div className="form-grid three-columns">
             <label>
@@ -341,6 +358,7 @@ export default function ManageLessons() {
                   onClick={() => selectRecord(record)}
                   key={record.id}
                 >
+                  <span className="record-list-student">{record.studentName}</span>
                   <span className="record-list-date">{formatListDate(record.date)}</span>
                   <strong>{record.progress}</strong>
                   <small>{record.time} · {record.performance}</small>

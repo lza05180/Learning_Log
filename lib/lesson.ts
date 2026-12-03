@@ -1,4 +1,5 @@
 export const MAX_TEXT_LENGTH = 2000;
+export const MAX_STUDENT_NAME_LENGTH = 20;
 
 export const performanceValues = [
   "매우 좋음",
@@ -12,6 +13,7 @@ export type Performance = (typeof performanceValues)[number];
 
 export type LessonRecord = {
   id: number;
+  studentName: string;
   date: string;
   startTime: string;
   endTime: string;
@@ -24,6 +26,7 @@ export type LessonRecord = {
 };
 
 type LessonPayload = {
+  studentName?: unknown;
   date?: unknown;
   startTime?: unknown;
   endTime?: unknown;
@@ -35,6 +38,7 @@ type LessonPayload = {
 
 export function serializeLesson(row: {
   id: number;
+  studentName: string;
   lessonDate: string;
   startTime: string;
   endTime: string;
@@ -46,6 +50,7 @@ export function serializeLesson(row: {
 }): LessonRecord {
   return {
     id: row.id,
+    studentName: row.studentName,
     date: row.lessonDate,
     startTime: row.startTime,
     endTime: row.endTime,
@@ -61,6 +66,7 @@ export function serializeLesson(row: {
 }
 
 export function parseLessonPayload(payload: LessonPayload) {
+  const studentName = parseStudentName(payload.studentName);
   const date = typeof payload.date === "string" ? payload.date.trim() : "";
   const startTime =
     typeof payload.startTime === "string" ? payload.startTime.trim() : "";
@@ -103,6 +109,7 @@ export function parseLessonPayload(payload: LessonPayload) {
   }
 
   return {
+    studentName,
     lessonDate: date,
     startTime,
     endTime,
@@ -112,6 +119,23 @@ export function parseLessonPayload(payload: LessonPayload) {
     performance: performance as Performance,
     comment,
   };
+}
+
+export function parseStudentName(value: unknown) {
+  const studentName =
+    typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+
+  if (studentName.length < 2) {
+    throw new Error("학생 이름을 2자 이상 입력해주세요.");
+  }
+  if (studentName.length > MAX_STUDENT_NAME_LENGTH) {
+    throw new Error(`학생 이름은 ${MAX_STUDENT_NAME_LENGTH}자 이내로 입력해주세요.`);
+  }
+  if (!/^[\p{L}\s'-]+$/u.test(studentName)) {
+    throw new Error("학생 이름에는 문자만 입력해주세요.");
+  }
+
+  return studentName;
 }
 
 function isValidDate(value: string) {

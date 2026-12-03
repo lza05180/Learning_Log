@@ -11,6 +11,7 @@ export const lessons = pgTable(
   "lessons",
   {
     id: serial("id").primaryKey(),
+    studentName: text("student_name").notNull().default("황채윤"),
     lessonDate: text("lesson_date").notNull(),
     startTime: text("start_time").notNull(),
     endTime: text("end_time").notNull(),
@@ -27,6 +28,9 @@ export const lessons = pgTable(
       .defaultNow(),
   },
   (table) => [
-    uniqueIndex("lessons_lesson_date_unique").on(table.lessonDate),
+    uniqueIndex("lessons_student_date_unique").on(
+      table.studentName,
+      table.lessonDate,
+    ),
   ],
 );

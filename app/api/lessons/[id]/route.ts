@@ -16,12 +16,12 @@ function errorResponse(error: unknown) {
   const message = error instanceof Error ? error.message : "기록을 처리하지 못했습니다.";
   const status = message.includes("UNIQUE") || message.includes("unique")
     ? 409
-    : message.includes("수업") || message.includes("과제") || message.includes("종료")
+    : message.includes("학생") || message.includes("수업") || message.includes("과제") || message.includes("종료")
       ? 400
       : 500;
   const publicMessage =
     status === 409
-      ? "같은 날짜의 수업 기록이 이미 있습니다."
+      ? "같은 학생의 같은 날짜 수업 기록이 이미 있습니다."
       : status === 500
         ? "잠시 후 다시 시도해주세요."
         : message;

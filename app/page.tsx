@@ -1,22 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-
-type Performance = "매우 좋음" | "좋음" | "보통" | "미흡" | "매우 미흡";
-
-type LessonRecord = {
-  id?: number;
-  date: string;
-  startTime?: string;
-  endTime?: string;
-  time: string;
-  durationMinutes: number;
-  progress: string;
-  assignment: string;
-  performance: Performance;
-  comment: string;
-};
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import BrandLogo from "./BrandLogo";
+import {
+  LessonRecord,
+  MAX_STUDENT_NAME_LENGTH,
+  Performance,
+  parseStudentName,
+} from "../lib/lesson";
 
 const performanceOrder: Performance[] = ["매우 좋음", "좋음", "보통", "미흡", "매우 미흡"];
 const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
@@ -47,7 +39,14 @@ function formatRecordDate(dateString: string) {
   return `${month}월 ${day}일 ${weekdays[date.getDay()]}요일`;
 }
 
+function getStudentDisplayName(studentName: string) {
+  return studentName === "황채윤" ? "채윤이" : studentName;
+}
+
 export default function Home() {
+  const [studentName, setStudentName] = useState("");
+  const [nameDraft, setNameDraft] = useState("");
+  const [nameError, setNameError] = useState("");
   const [lessonRecords, setLessonRecords] =
     useState<Record<string, LessonRecord>>({});
   const [visibleMonth, setVisibleMonth] = useState(initialVisibleMonth);
@@ -75,8 +74,12 @@ export default function Home() {
     .at(-1);
 
   useEffect(() => {
+    if (!studentName) return;
+
     let active = true;
-    fetch("/api/lessons", { cache: "no-store" })
+    fetch(`/api/lessons?student=${encodeURIComponent(studentName)}`, {
+      cache: "no-store",
+    })
       .then(async (response) => {
         if (!response.ok) throw new Error("기록을 불러오지 못했습니다.");
         return response.json() as Promise<{ lessons: LessonRecord[] }>;
@@ -101,7 +104,31 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [studentName]);
+
+  function openStudentRecord(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      const normalizedName = parseStudentName(nameDraft);
+      setVisibleMonth(initialVisibleMonth);
+      setStudentName(normalizedName);
+      setNameDraft(normalizedName);
+      setNameError("");
+    } catch (error) {
+      setNameError(
+        error instanceof Error ? error.message : "학생 이름을 확인해주세요.",
+      );
+    }
+  }
+
+  function changeStudent() {
+    setStudentName("");
+    setNameDraft("");
+    setNameError("");
+    setLessonRecords({});
+    setSelectedKey("");
+    setLoadError("");
+  }
 
   function moveMonth(direction: number) {
     const next = new Date(visibleMonth.year, visibleMonth.month + direction, 1);
@@ -137,18 +164,69 @@ export default function Home() {
     }, 0);
   }
 
+  if (!studentName) {
+    return (
+      <main className="student-access-page">
+        <section className="access-card student-access-card">
+          <div className="access-brand-panel">
+            <BrandLogo className="access-logo" />
+            <p className="brand-kicker">LEARNING NOTE</p>
+            <h2>오늘의 배움이<br />내일의 자신감으로.</h2>
+            <p>학생의 성장 순간을 학부모님과 함께 기록합니다.</p>
+          </div>
+
+          <div className="access-content">
+            <p className="eyebrow">FAMILY ACCESS</p>
+            <h1>자녀의 이름을<br />입력해주세요.</h1>
+            <p>입력한 자녀 이름의 학습 기록표를 보여드립니다.</p>
+
+            <form className="student-access-form" onSubmit={openStudentRecord}>
+              <label htmlFor="student-name">자녀 이름</label>
+              <input
+                id="student-name"
+                type="text"
+                autoComplete="off"
+                maxLength={MAX_STUDENT_NAME_LENGTH}
+                value={nameDraft}
+                onChange={(event) => {
+                  setNameDraft(event.target.value);
+                  setNameError("");
+                }}
+                placeholder="예) 홍길동"
+                required
+                autoFocus
+              />
+              <div className="login-feedback" aria-live="polite">
+                {nameError && <p className="error-message">! {nameError}</p>}
+              </div>
+              <button type="submit">학습 기록표 보기</button>
+            </form>
+
+            <Link className="teacher-access-link" href="/manage">
+              선생님 기록 관리 →
+            </Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  const studentDisplayName = getStudentDisplayName(studentName);
+
   return (
     <main className="site-shell">
       <header className="topbar">
-        <a className="brand" href="#calendar" aria-label="채윤이의 학습 기록표 홈">
-          <span className="brand-mark" aria-hidden="true">채</span>
+        <a className="brand" href="#calendar" aria-label={`${studentDisplayName}의 학습 기록표 홈`}>
+          <BrandLogo className="brand-logo" />
           <span>
-            <strong>채윤이의 학습 기록표</strong>
+            <strong>{studentDisplayName}의 학습 기록표</strong>
             <small>매 수업의 성장을 차곡차곡 기록합니다</small>
           </span>
         </a>
         <div className="topbar-actions">
-          <Link className="manage-link" href="/manage">선생님 기록하기</Link>
+          <button className="change-student-button" type="button" onClick={changeStudent}>
+            다른 자녀 조회
+          </button>
           <div className="viewer-chip">
             <span className="viewer-dot" aria-hidden="true" />
             보호자 열람용
@@ -166,9 +244,9 @@ export default function Home() {
           </h1>
         </div>
         <p className="intro-copy">
-          수업을 진행한 날짜는 노란색으로 표시됩니다.
+          수업을 진행한 날짜는 연보라색으로 표시됩니다.
           <br />
-          노란색으로 표시된 날짜를 누르면 그날의 수업 기록을 확인할 수 있습니다.
+          연보라색으로 표시된 날짜를 누르면 그날의 수업 기록을 확인할 수 있습니다.
         </p>
       </section>
 
@@ -290,14 +368,14 @@ export default function Home() {
               <span className="empty-symbol" aria-hidden="true">✦</span>
               <p className="detail-kicker">NO LESSON YET</p>
               <h2>아직 진행한 수업이 없습니다.</h2>
-              <p>노란색으로 표시된 날짜를 눌러 상세 기록을 확인할 수 있습니다.</p>
+              <p>연보라색으로 표시된 날짜를 눌러 상세 기록을 확인할 수 있습니다.</p>
             </div>
           )}
         </aside>
       </section>
 
       <footer>
-        <p>채윤이의 꾸준한 성장을 함께 응원합니다.</p>
+        <p>{studentDisplayName}의 꾸준한 성장을 함께 응원합니다.</p>
         <span>
           {latestRecord
             ? `마지막 기록 · ${formatRecordDate(latestRecord.date)}`

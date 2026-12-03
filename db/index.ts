@@ -18,6 +18,7 @@ async function initializeDatabase(sql: NeonQueryFunction<false, false>) {
   await sql`
     CREATE TABLE IF NOT EXISTS lessons (
       id serial PRIMARY KEY,
+      student_name text DEFAULT '황채윤' NOT NULL,
       lesson_date text NOT NULL,
       start_time text NOT NULL,
       end_time text NOT NULL,
@@ -31,8 +32,15 @@ async function initializeDatabase(sql: NeonQueryFunction<false, false>) {
     )
   `;
   await sql`
-    CREATE UNIQUE INDEX IF NOT EXISTS lessons_lesson_date_unique
-    ON lessons (lesson_date)
+    ALTER TABLE lessons
+    ADD COLUMN IF NOT EXISTS student_name text DEFAULT '황채윤' NOT NULL
+  `;
+  await sql`
+    DROP INDEX IF EXISTS lessons_lesson_date_unique
+  `;
+  await sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS lessons_student_date_unique
+    ON lessons (student_name, lesson_date)
   `;
 }
 
