@@ -70,10 +70,6 @@ export default function Home() {
   ];
   while (calendarCells.length % 7 !== 0) calendarCells.push(null);
 
-  const totalHours = monthRecords.reduce(
-    (sum, record) => sum + record.durationMinutes / 60,
-    0,
-  );
   const latestRecord = Object.values(lessonRecords)
     .sort((left, right) => left.date.localeCompare(right.date))
     .at(-1);
@@ -197,10 +193,6 @@ export default function Home() {
             <div>
               <span>수업 횟수</span>
               <strong>{monthRecords.length}<small>회</small></strong>
-            </div>
-            <div>
-              <span>총 학습 시간</span>
-              <strong>{totalHours}<small>시간</small></strong>
             </div>
             <p><span className="legend-swatch" aria-hidden="true" />수업이 있는 날</p>
           </div>
