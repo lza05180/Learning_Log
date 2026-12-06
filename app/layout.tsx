@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = new URL(`${protocol}://${host}`);
   const description =
     "자녀의 월별 수업 일정과 학습 진도, 과제 수행도를 확인하는 학습 기록 사이트입니다.";
-  const imageUrl = new URL("/og.png", baseUrl).toString();
+  const imageUrl = new URL("/og-v2.png", baseUrl).toString();
 
   return {
     metadataBase: baseUrl,
@@ -42,8 +42,8 @@ export async function generateMetadata(): Promise<Metadata> {
       images: [
         {
           url: imageUrl,
-          width: 1536,
-          height: 1024,
+          width: 1200,
+          height: 630,
           alt: "자녀 학습 기록표",
         },
       ],
