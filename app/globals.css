@@ -11,6 +11,8 @@
   --purple-dark: #5538d8;
   --lavender: #cfc7ff;
   --lavender-soft: #f0edff;
+  --highlight-yellow: #ffd84d;
+  --highlight-yellow-soft: #fff4b8;
 }
 
 * {
@@ -594,12 +596,12 @@ button {
 }
 
 .performance-scale span.is-active {
-  color: var(--lavender);
+  color: var(--highlight-yellow);
 }
 
 .performance-scale span.is-active::before {
-  background: var(--purple);
-  box-shadow: 0 0 0 4px rgb(109 74 255 / 22%);
+  background: var(--highlight-yellow);
+  box-shadow: 0 0 0 4px rgb(255 216 77 / 24%);
 }
 
 .teacher-note {
@@ -911,13 +913,13 @@ footer span {
 }
 
 .performance-field button.is-selected {
-  background: var(--lavender-soft);
+  background: var(--highlight-yellow-soft);
   color: var(--ink);
 }
 
 .performance-field button.is-selected i {
-  background: var(--purple);
-  box-shadow: 0 0 0 4px rgb(109 74 255 / 14%);
+  background: var(--highlight-yellow);
+  box-shadow: 0 0 0 4px rgb(255 216 77 / 24%);
 }
 
 .form-feedback {
