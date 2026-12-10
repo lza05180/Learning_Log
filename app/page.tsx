@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import BrandLogo from "./BrandLogo";
 import {
   LessonRecord,
@@ -27,6 +27,8 @@ const initialCalendarDate = toDateKey(
   today.getMonth(),
   today.getDate(),
 );
+
+const LAST_VIEWED_STUDENT_KEY = "learning-log:last-viewed-student";
 
 function getMonthRecords(
   records: Record<string, LessonRecord>,
@@ -60,6 +62,30 @@ export default function Home() {
   const [calendarDate, setCalendarDate] = useState(initialCalendarDate);
   const [selectedKey, setSelectedKey] = useState("");
   const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    let restoreTimer: number | undefined;
+
+    try {
+      const savedName = window.localStorage.getItem(LAST_VIEWED_STUDENT_KEY);
+      if (savedName) {
+        try {
+          const parsedName = parseStudentName(savedName);
+          restoreTimer = window.setTimeout(() => {
+            setNameDraft((currentName) => currentName || parsedName);
+          }, 0);
+        } catch {
+          window.localStorage.removeItem(LAST_VIEWED_STUDENT_KEY);
+        }
+      }
+    } catch {
+      // The form still works when browser privacy settings disable local storage.
+    }
+
+    return () => {
+      if (restoreTimer !== undefined) window.clearTimeout(restoreTimer);
+    };
+  }, []);
 
   const monthRecords = useMemo(
     () => getMonthRecords(lessonRecords, visibleMonth.year, visibleMonth.month),
@@ -131,6 +157,11 @@ export default function Home() {
       setCalendarDate(initialSelectedKey || initialCalendarDate);
       setSelectedKey(initialSelectedKey);
       setLoadError("");
+      try {
+        window.localStorage.setItem(LAST_VIEWED_STUDENT_KEY, normalizedName);
+      } catch {
+        // A successful lookup should not fail when local storage is unavailable.
+      }
       setStudentName(normalizedName);
     } catch {
       setNameError("학생 정보를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.");
