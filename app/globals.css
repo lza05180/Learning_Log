@@ -87,17 +87,28 @@ button {
   font-weight: 600;
 }
 
-.viewer-chip {
+.viewer-chip,
+.change-student-button {
   display: inline-flex;
+  width: 124px;
+  height: 38px;
   align-items: center;
-  gap: 8px;
-  padding: 9px 13px;
-  border: 1px solid rgb(23 26 74 / 18%);
+  justify-content: center;
+  padding: 0 14px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 56%);
   color: #625e7a;
-  font-size: 12px;
+  font-family: inherit;
+  font-size: 11px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.viewer-chip {
+  gap: 8px;
+  border: 1px solid rgb(23 26 74 / 18%);
+  background: rgb(255 255 255 / 56%);
 }
 
 .topbar-actions {
@@ -107,14 +118,9 @@ button {
 }
 
 .change-student-button {
-  padding: 8px 12px;
   border: 1px solid rgb(23 26 74 / 22%);
-  border-radius: 999px;
   background: rgb(255 255 255 / 58%);
-  color: #625e7a;
   cursor: pointer;
-  font-size: 10px;
-  font-weight: 750;
 }
 
 .change-student-button:hover,
@@ -490,6 +496,10 @@ button {
   line-height: 1.25;
 }
 
+.empty-detail h2 {
+  letter-spacing: -0.025em;
+}
+
 .recorded-badge {
   flex: 0 0 auto;
   padding: 7px 10px;
@@ -663,8 +673,10 @@ button {
 
 .empty-detail > p:last-child {
   max-width: 360px;
+  margin: 14px 0 0;
   color: #d2ccef;
   font-size: 12px;
+  letter-spacing: -0.025em;
   line-height: 1.7;
 }
 
@@ -1471,6 +1483,8 @@ footer span {
   }
 
   .change-student-button {
+    width: auto;
+    height: 34px;
     min-height: 34px;
     padding: 7px 9px;
     white-space: nowrap;

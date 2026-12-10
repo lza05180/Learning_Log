@@ -22,12 +22,6 @@ function toDateKey(year: number, month: number, day: number) {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-const initialCalendarDate = toDateKey(
-  today.getFullYear(),
-  today.getMonth(),
-  today.getDate(),
-);
-
 const LAST_VIEWED_STUDENT_KEY = "learning-log:last-viewed-student";
 
 function getMonthRecords(
@@ -59,7 +53,6 @@ export default function Home() {
   const [lessonRecords, setLessonRecords] =
     useState<Record<string, LessonRecord>>({});
   const [visibleMonth, setVisibleMonth] = useState(initialVisibleMonth);
-  const [calendarDate, setCalendarDate] = useState(initialCalendarDate);
   const [selectedKey, setSelectedKey] = useState("");
   const [loadError, setLoadError] = useState("");
 
@@ -154,7 +147,6 @@ export default function Home() {
 
       setLessonRecords(nextRecords);
       setVisibleMonth(initialVisibleMonth);
-      setCalendarDate(initialSelectedKey || initialCalendarDate);
       setSelectedKey(initialSelectedKey);
       setLoadError("");
       try {
@@ -175,7 +167,6 @@ export default function Home() {
     setNameDraft("");
     setNameError("");
     setLessonRecords({});
-    setCalendarDate(initialCalendarDate);
     setSelectedKey("");
     setLoadError("");
   }
@@ -190,14 +181,10 @@ export default function Home() {
     );
     const nextSelectedKey = nextRecords.at(-1)?.date ?? "";
     setVisibleMonth(nextMonth);
-    setCalendarDate(
-      nextSelectedKey || toDateKey(nextMonth.year, nextMonth.month, 1),
-    );
     setSelectedKey(nextSelectedKey);
   }
 
   function selectLesson(dateKey: string) {
-    setCalendarDate(dateKey);
     setSelectedKey(dateKey);
     window.setTimeout(() => {
       document.getElementById("lesson-detail")?.scrollIntoView({
@@ -207,13 +194,18 @@ export default function Home() {
     }, 0);
   }
 
-  function selectCalendarDate(dateValue: string) {
-    const [year, month, day] = dateValue.split("-").map(Number);
-    if (!year || !month || !day) return;
+  function selectCalendarMonth(monthValue: string) {
+    const [year, month] = monthValue.split("-").map(Number);
+    if (!year || !month) return;
 
-    setCalendarDate(dateValue);
-    setVisibleMonth({ year, month: month - 1 });
-    setSelectedKey(lessonRecords[dateValue] ? dateValue : "");
+    const nextMonth = { year, month: month - 1 };
+    const nextRecords = getMonthRecords(
+      lessonRecords,
+      nextMonth.year,
+      nextMonth.month,
+    );
+    setVisibleMonth(nextMonth);
+    setSelectedKey(nextRecords.at(-1)?.date ?? "");
   }
 
   if (!studentName) {
@@ -319,10 +311,10 @@ export default function Home() {
                 <span>{visibleMonth.year}</span>
                 <input
                   className="month-picker-input"
-                  type="date"
-                  value={calendarDate}
-                  onChange={(event) => selectCalendarDate(event.target.value)}
-                  aria-label="전체 달력에서 날짜 선택"
+                  type="month"
+                  value={`${visibleMonth.year}-${String(visibleMonth.month + 1).padStart(2, "0")}`}
+                  onChange={(event) => selectCalendarMonth(event.target.value)}
+                  aria-label="연도와 월 선택"
                 />
               </label>
               <button className="round-button" type="button" onClick={() => moveMonth(1)} aria-label="다음 달 보기">→</button>
