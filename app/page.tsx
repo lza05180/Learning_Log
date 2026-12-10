@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 import BrandLogo from "./BrandLogo";
 import {
   LessonRecord,
@@ -21,6 +21,12 @@ const initialVisibleMonth = {
 function toDateKey(year: number, month: number, day: number) {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
+
+const initialCalendarDate = toDateKey(
+  today.getFullYear(),
+  today.getMonth(),
+  today.getDate(),
+);
 
 function getMonthRecords(
   records: Record<string, LessonRecord>,
@@ -47,9 +53,11 @@ export default function Home() {
   const [studentName, setStudentName] = useState("");
   const [nameDraft, setNameDraft] = useState("");
   const [nameError, setNameError] = useState("");
+  const [isCheckingName, setIsCheckingName] = useState(false);
   const [lessonRecords, setLessonRecords] =
     useState<Record<string, LessonRecord>>({});
   const [visibleMonth, setVisibleMonth] = useState(initialVisibleMonth);
+  const [calendarDate, setCalendarDate] = useState(initialCalendarDate);
   const [selectedKey, setSelectedKey] = useState("");
   const [loadError, setLoadError] = useState("");
 
@@ -73,51 +81,61 @@ export default function Home() {
     .sort((left, right) => left.date.localeCompare(right.date))
     .at(-1);
 
-  useEffect(() => {
-    if (!studentName) return;
-
-    let active = true;
-    fetch(`/api/lessons?student=${encodeURIComponent(studentName)}`, {
-      cache: "no-store",
-    })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("기록을 불러오지 못했습니다.");
-        return response.json() as Promise<{ lessons: LessonRecord[] }>;
-      })
-      .then(({ lessons }) => {
-        if (!active) return;
-        const nextRecords = Object.fromEntries(
-          lessons.map((record) => [record.date, record]),
-        );
-        setLessonRecords(nextRecords);
-        const visibleRecords = getMonthRecords(
-          nextRecords,
-          initialVisibleMonth.year,
-          initialVisibleMonth.month,
-        );
-        setSelectedKey(visibleRecords.at(-1)?.date ?? "");
-      })
-      .catch(() => {
-        setLoadError("수업 기록을 불러오지 못했습니다. 잠시 후 새로고침해주세요.");
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [studentName]);
-
-  function openStudentRecord(event: FormEvent<HTMLFormElement>) {
+  async function openStudentRecord(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    let normalizedName: string;
     try {
-      const normalizedName = parseStudentName(nameDraft);
-      setVisibleMonth(initialVisibleMonth);
-      setStudentName(normalizedName);
-      setNameDraft(normalizedName);
-      setNameError("");
+      normalizedName = parseStudentName(nameDraft);
     } catch (error) {
       setNameError(
         error instanceof Error ? error.message : "학생 이름을 확인해주세요.",
       );
+      return;
+    }
+
+    setNameDraft(normalizedName);
+    setNameError("");
+    setIsCheckingName(true);
+
+    try {
+      const response = await fetch(
+        `/api/lessons?student=${encodeURIComponent(normalizedName)}`,
+        { cache: "no-store" },
+      );
+      const payload = (await response.json()) as {
+        lessons?: LessonRecord[];
+        error?: string;
+      };
+
+      if (response.status === 404) {
+        setNameError("등록된 이름이 아닙니다. 다시 확인해주세요.");
+        return;
+      }
+      if (!response.ok || !payload.lessons) {
+        throw new Error(payload.error ?? "학생 정보를 확인하지 못했습니다.");
+      }
+
+      const nextRecords = Object.fromEntries(
+        payload.lessons.map((record) => [record.date, record]),
+      );
+      const visibleRecords = getMonthRecords(
+        nextRecords,
+        initialVisibleMonth.year,
+        initialVisibleMonth.month,
+      );
+      const initialSelectedKey = visibleRecords.at(-1)?.date ?? "";
+
+      setLessonRecords(nextRecords);
+      setVisibleMonth(initialVisibleMonth);
+      setCalendarDate(initialSelectedKey || initialCalendarDate);
+      setSelectedKey(initialSelectedKey);
+      setLoadError("");
+      setStudentName(normalizedName);
+    } catch {
+      setNameError("학생 정보를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.");
+    } finally {
+      setIsCheckingName(false);
     }
   }
 
@@ -126,6 +144,7 @@ export default function Home() {
     setNameDraft("");
     setNameError("");
     setLessonRecords({});
+    setCalendarDate(initialCalendarDate);
     setSelectedKey("");
     setLoadError("");
   }
@@ -138,23 +157,16 @@ export default function Home() {
       nextMonth.year,
       nextMonth.month,
     );
+    const nextSelectedKey = nextRecords.at(-1)?.date ?? "";
     setVisibleMonth(nextMonth);
-    setSelectedKey(nextRecords.at(-1)?.date ?? "");
-  }
-
-  function goToCurrentMonth() {
-    const today = new Date();
-    const nextMonth = { year: today.getFullYear(), month: today.getMonth() };
-    const nextRecords = getMonthRecords(
-      lessonRecords,
-      nextMonth.year,
-      nextMonth.month,
+    setCalendarDate(
+      nextSelectedKey || toDateKey(nextMonth.year, nextMonth.month, 1),
     );
-    setVisibleMonth(nextMonth);
-    setSelectedKey(nextRecords.at(-1)?.date ?? "");
+    setSelectedKey(nextSelectedKey);
   }
 
   function selectLesson(dateKey: string) {
+    setCalendarDate(dateKey);
     setSelectedKey(dateKey);
     window.setTimeout(() => {
       document.getElementById("lesson-detail")?.scrollIntoView({
@@ -162,6 +174,15 @@ export default function Home() {
         block: "nearest",
       });
     }, 0);
+  }
+
+  function selectCalendarDate(dateValue: string) {
+    const [year, month, day] = dateValue.split("-").map(Number);
+    if (!year || !month || !day) return;
+
+    setCalendarDate(dateValue);
+    setVisibleMonth({ year, month: month - 1 });
+    setSelectedKey(lessonRecords[dateValue] ? dateValue : "");
   }
 
   if (!studentName) {
@@ -186,6 +207,7 @@ export default function Home() {
                 autoComplete="off"
                 maxLength={MAX_STUDENT_NAME_LENGTH}
                 value={nameDraft}
+                disabled={isCheckingName}
                 onChange={(event) => {
                   setNameDraft(event.target.value);
                   setNameError("");
@@ -195,9 +217,11 @@ export default function Home() {
                 autoFocus
               />
               <div className="login-feedback" aria-live="polite">
-                {nameError && <p className="error-message">! {nameError}</p>}
+                {nameError && <p className="error-message">{nameError}</p>}
               </div>
-              <button type="submit">학습 기록표 보기</button>
+              <button type="submit" disabled={isCheckingName}>
+                {isCheckingName ? "이름 확인 중..." : "학습 기록표 보기"}
+              </button>
             </form>
 
             <Link className="teacher-access-link" href="/manage">
@@ -256,13 +280,22 @@ export default function Home() {
           <div className="panel-heading">
             <div className="month-navigation">
               <button className="round-button" type="button" onClick={() => moveMonth(-1)} aria-label="이전 달 보기">←</button>
-              <div className="month-label" aria-live="polite">
-                <strong>{visibleMonth.month + 1}월</strong>
+              <label className="month-label month-picker-trigger" aria-live="polite">
+                <strong>
+                  {visibleMonth.month + 1}월
+                  <small aria-hidden="true">⌄</small>
+                </strong>
                 <span>{visibleMonth.year}</span>
-              </div>
+                <input
+                  className="month-picker-input"
+                  type="date"
+                  value={calendarDate}
+                  onChange={(event) => selectCalendarDate(event.target.value)}
+                  aria-label="전체 달력에서 날짜 선택"
+                />
+              </label>
               <button className="round-button" type="button" onClick={() => moveMonth(1)} aria-label="다음 달 보기">→</button>
             </div>
-            <button className="today-button" type="button" onClick={goToCurrentMonth}>이번 달</button>
           </div>
 
           <div className="month-summary" aria-label="이달의 학습 요약">

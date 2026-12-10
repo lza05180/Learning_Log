@@ -74,6 +74,13 @@ export default function ManageLessons() {
     () => [...records].sort((a, b) => b.date.localeCompare(a.date)),
     [records],
   );
+  const registeredStudentNames = useMemo(
+    () =>
+      [...new Set(records.map((record) => record.studentName))].sort((a, b) =>
+        a.localeCompare(b, "ko"),
+      ),
+    [records],
+  );
 
   useEffect(() => {
     let active = true;
@@ -225,17 +232,42 @@ export default function ManageLessons() {
             <span>{selectedId ? "기존 기록" : "새 기록"}</span>
           </div>
 
-          <label className="wide-field student-name-field">
-            <span>학생 이름 <b>필수</b></span>
-            <input
-              type="text"
-              value={draft.studentName}
-              onChange={(event) => updateDraft("studentName", event.target.value)}
-              placeholder="예) 황채윤"
-              maxLength={MAX_STUDENT_NAME_LENGTH}
-              required
-            />
-          </label>
+          <div className="wide-field student-name-field">
+            <label htmlFor="manage-student-name">학생 이름 <b>필수</b></label>
+            <div className="student-name-controls">
+              <input
+                id="manage-student-name"
+                type="text"
+                value={draft.studentName}
+                onChange={(event) => updateDraft("studentName", event.target.value)}
+                placeholder="직접 입력 (예: 황채윤)"
+                maxLength={MAX_STUDENT_NAME_LENGTH}
+                required
+              />
+              <div className="registered-student-picker">
+                <span>등록 학생 선택</span>
+                <div className="registered-student-options">
+                  {loading ? (
+                    <p>학생 목록 불러오는 중</p>
+                  ) : registeredStudentNames.length ? (
+                    registeredStudentNames.map((student) => (
+                      <button
+                        type="button"
+                        className={draft.studentName === student ? "is-selected" : ""}
+                        onClick={() => updateDraft("studentName", student)}
+                        aria-pressed={draft.studentName === student}
+                        key={student}
+                      >
+                        {student}
+                      </button>
+                    ))
+                  ) : (
+                    <p>등록 학생 없음</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
 
           <div className="form-grid three-columns">
             <label>

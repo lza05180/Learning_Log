@@ -39,6 +39,14 @@ export async function GET(request: Request) {
         .from(lessons)
         .where(eq(lessons.studentName, studentName))
         .orderBy(asc(lessons.lessonDate));
+
+      if (rows.length === 0) {
+        return Response.json(
+          { error: "등록된 이름이 아닙니다. 다시 확인해주세요." },
+          { status: 404 },
+        );
+      }
+
       return Response.json({ lessons: rows.map(serializeLesson) });
     }
 
