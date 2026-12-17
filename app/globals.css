@@ -1410,7 +1410,9 @@ footer span {
 }
 
 .student-access-page,
-.student-access-page :is(h1, h2, p, label, input, button, a) {
+.manage-access-page,
+.student-access-page :is(h1, h2, p, label, input, button, a),
+.manage-access-page :is(h1, h2, p, label, input, button, a) {
   font-family: var(--font-noto-sans-kr), "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   font-weight: 600;
 }
