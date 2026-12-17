@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Noto_Sans_KR } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
+import "./learning-note-redesign.css";
 
 const notoSansKr = Noto_Sans_KR({
   display: "swap",

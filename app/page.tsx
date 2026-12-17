@@ -289,9 +289,8 @@ export default function Home() {
           </h1>
         </div>
         <p className="intro-copy">
-          수업을 진행한 날짜는 연보라색으로 표시됩니다.
-          <br />
-          연보라색으로 표시된 날짜를 누르면 그날의 수업 기록을 확인할 수 있습니다.
+          <span>수업이 있는 날은 달력에 연보라색으로 표시됩니다.</span>
+          <span>날짜를 누르면 해당 수업의 자세한 기록을 확인할 수 있습니다.</span>
         </p>
       </section>
 
